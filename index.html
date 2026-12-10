@@ -72,7 +72,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
     <button class="ic" id="bSet" aria-label="Tetapan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
   </div>
 </header>
-<nav class="strip" id="strip" aria-label="Senarai hari"></nav>
+<style>
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 14px}
+.dbar .dt b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.dbar .dt span{font-size:12px;color:var(--mute)}
+.jam{background:var(--gold);color:#241d55;border-radius:12px;padding:5px 12px;text-align:center;flex:none}
+.jam small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;line-height:1.2}
+.jam b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.yest{display:none;margin:6px auto 0;font-size:12.5px;color:var(--gold2);padding:6px 12px;border-radius:14px;background:rgba(242,182,50,.1)}
+.yest.on{display:block}
+</style>
+<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Jam Islam"><small>JAM ISLAM</small><b id="jam">--:--:--</b></div></div>
+<button class="yest" id="bYest"></button>
 <div class="hint" id="stripHint"></div>
 
 <style>
@@ -198,6 +209,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
   <div class="fld"><label for="tm">Masa peringatan</label><input type="time" id="tm" value="21:00"></div>
   <div class="small" id="nStat"></div>
   <div class="row2" style="justify-content:flex-start;margin-bottom:14px"><button class="btn ghost" id="bIcs">Tambah ke kalendar telefon</button></div>
+  <div class="fld"><label for="zon">Negeri (waktu Maghrib)</label><select id="zon" style="font:inherit;font-size:15px;background:#1b1858;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;max-width:58%"></select></div>
+  <div class="small">Hari Islam bertukar pada waktu Maghrib mengikut negeri yang dipilih.</div>
   <div class="fld"><span>Bunyi klik</span><button class="sw" id="swS" role="switch" aria-checked="true" aria-label="Bunyi"></button></div>
   <div class="fld"><span>Getaran</span><button class="sw" id="swV" role="switch" aria-checked="true" aria-label="Getaran"></button></div>
   <div class="row2" style="margin-top:8px"><button class="btn ghost" data-close>Tutup</button></div>
@@ -245,7 +258,14 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <script>
 {
 /* ===== TETAPAN TARIKH (semak dengan takwim JAKIM) ===== */
-const START='2026-12-10'; // 1 Rejab 1448H
+const START='2026-12-11'; // 1 Rejab 1448H (JAKIM). Hari Islam bermula Maghrib malam sebelumnya.
+/* Zon untuk kiraan waktu Maghrib (koordinat ibu negeri) */
+const ZONES=[
+ ['kl','Kuala Lumpur / Selangor / Putrajaya',3.139,101.687],['perlis','Perlis',6.441,100.198],['kedah','Kedah',6.121,100.367],
+ ['penang','Pulau Pinang',5.414,100.329],['perak','Perak',4.597,101.090],['ns','Negeri Sembilan',2.726,101.938],
+ ['melaka','Melaka',2.189,102.251],['johor','Johor',1.492,103.741],['pahang','Pahang',3.817,103.326],
+ ['terengganu','Terengganu',5.330,103.137],['kelantan','Kelantan',6.125,102.238],['sabah','Sabah',5.980,116.073],
+ ['sarawak','Sarawak',1.553,110.359],['labuan','Labuan',5.280,115.241]];
 const MONTHS=[
  {n:'Rejab',len:30,th:'Bulan istighfar & persediaan'},
  {n:'Syaaban',len:30,th:'Bulan selawat'},
@@ -367,9 +387,22 @@ const dateOf=i=>add(START,i);
 function hij(i){let m=0;while(m<MONTHS.length&&i>=MONTHS[m].len){i-=MONTHS[m].len;m++}return m<MONTHS.length?{m,d:i+1}:null}
 const MS=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 const gLabel=s=>{const d=P(s);return d.getDate()+' '+MS[d.getMonth()]+' '+d.getFullYear()};
+/* Waktu Maghrib (minit selepas 00:00 waktu Malaysia) — kiraan matahari terbenam NOAA + 2 minit ihtiyat */
+function maghribMin(dstr){
+  const z=ZONES.find(x=>x[0]===S.zone)||ZONES[0],lat=z[2],lon=z[3],d=P(dstr);
+  const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
+  const g=2*Math.PI/365*(n-1),r=Math.PI/180;
+  const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  const ha=Math.acos(Math.cos(90.833*r)/(Math.cos(lat*r)*Math.cos(dec))-Math.tan(lat*r)*Math.tan(dec))/r;
+  return Math.floor(720-4*(lon-ha)-eq+480+2);   // minit penuh, sama seperti jadual JAKIM
+}
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
 function todayStr(){
   const m=(location.hash+location.search).match(/(?:tarikh|t)[=-](\d{4}-\d{2}-\d{2})/);
-  return m?m[1]:F(new Date());
+  if(m)return m[1];
+  const now=new Date(),c=F(now),mins=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  return mins>=maghribMin(c)?add(c,1):c;   // selepas Maghrib = hari Islam seterusnya
 }
 
 /* ===== storan ===== */
@@ -377,6 +410,12 @@ const KEY='fp_tasbih_1448';
 let S={target:33,sound:true,vib:true,notif:{on:false,time:'21:00',last:''},log:{},cur:null};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j)S=Object.assign(S,j)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.mig2){ // 1 Rejab kini 11 Dis: gabung rekod 10 & 11 Dis sebagai 1 Rejab
+  const a=S.log['2026-12-10'],b=S.log['2026-12-11'];
+  if(a||b){S.log['2026-12-11']={done:!!((a&&a.done)||(b&&b.done)),total:((a&&a.total)||0)+((b&&b.total)||0),rounds:((a&&a.rounds)||0)+((b&&b.rounds)||0),at:Date.now()};delete S.log['2026-12-10']}
+  S.cur=null;S.mig2=1;save();
+}
+if(!S.zone)S.zone='kl';
 
 const $=id=>document.getElementById(id);
 let TODAY=todayStr(), act=TODAY, again=false;
@@ -434,27 +473,25 @@ function render(){
   strip(); spin();
   {const z=$('zk');z.scrollTop=0;z.classList.toggle('more',z.scrollHeight>z.clientHeight+2)}
 }
+const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],BLN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 function strip(){
-  const ti=idx(TODAY);let h='';
-  for(let i=0;i<TOTAL;i++){
-    const s=dateOf(i),x=hij(i),L=S.log[s];
-    let cl='d';
-    if(L&&L.done)cl+=' done'; else if(i<ti)cl+=' miss';
-    if(i>ti)cl+=' lock';
-    if(usable(s))cl+=' can';
-    if(s===act)cl+=' act';
-    const tag=i>ti?'🔒':(L&&L.done?'✓':'');
-    h+=`<button class="${cl}" data-s="${s}" ${usable(s)?'':'aria-disabled="true"'} aria-label="${x.d} ${MONTHS[x.m].n}"><span class="t">${tag}</span><b>${x.d}</b>${MONTHS[x.m].n.slice(0,3)}</button>`;
-  }
-  $('strip').innerHTML=h;
-  const a=$('strip').querySelector('.act')||$('strip').children[Math.max(0,Math.min(ti,TOTAL-1))];
-  if(a&&!strip.done){a.scrollIntoView({inline:'center',block:'nearest'});strip.done=1;scrollTo(0,0)}
+  const now=new Date(),c=F(now);
+  $('gDate').textContent=`${HARI[now.getDay()]}, ${now.getDate()} ${BLN[now.getMonth()]} ${now.getFullYear()}`;
+  const z=ZONES.find(x=>x[0]===S.zone)||ZONES[0];
+  $('mgInfo').textContent=`Maghrib ${hm(maghribMin(c))} · ${z[1].split(' /')[0]}`;
+  const y=yest(),yi=idx(y),b=$('bYest');
+  if(act!==TODAY){const x=hij(idx(TODAY));b.textContent=x?`← Kembali ke hari ini (${x.d} ${MONTHS[x.m].n})`:'← Kembali ke hari ini';b.classList.add('on')}
+  else if(yi>=0&&yi<TOTAL){const x=hij(yi),L=S.log[y];b.textContent=`↺ ${L&&L.done?'Ulang':'Ganti'} semalam (${x.d} ${MONTHS[x.m].n})`;b.classList.add('on')}
+  else b.classList.remove('on');
 }
-$('strip').addEventListener('click',e=>{
-  const b=e.target.closest('.d');if(!b)return;const s=b.dataset.s;
-  if(!usable(s)){hint(idx(s)>idx(TODAY)?'Hari ini belum tiba, belum boleh dibuka.':'Hanya hari ini dan semalam boleh dibuat.');return}
-  act=s;again=false;render();hint(s===TODAY?'Amalan hari ini':'Ganti / ulang amalan semalam');
-});
+function tickJam(){
+  const now=new Date(),c=F(now),secs=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+  let m=maghribMin(c)*60; if(secs<m)m=maghribMin(add(c,-1))*60-86400;
+  const t=Math.floor(secs-m),p=n=>String(n).padStart(2,'0');
+  $('jam').textContent=`${p(Math.floor(t/3600)%24)}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;
+}
+tickJam();setInterval(tickJam,1000);
+$('bYest').onclick=()=>{act=act===TODAY?yest():TODAY;again=false;render();hint(act===TODAY?'Amalan hari ini':'Ganti / ulang amalan semalam')};
 $('zk').addEventListener('scroll',e=>{const z=e.target;z.classList.toggle('more',z.scrollTop+z.clientHeight<z.scrollHeight-4)});
 let ht;function hint(t){$('stripHint').textContent=t;clearTimeout(ht);ht=setTimeout(()=>$('stripHint').textContent='',2600)}
 
@@ -528,13 +565,15 @@ $('bRec').onclick=openRec;
 /* ===== tetapan & peringatan ===== */
 function setUI(){
   $('swN').setAttribute('aria-checked',S.notif.on);$('swS').setAttribute('aria-checked',S.sound);$('swV').setAttribute('aria-checked',S.vib);
-  $('tm').value=S.notif.time;
+  $('tm').value=S.notif.time;$('zon').value=S.zone;
   const perm=('Notification' in window)?Notification.permission:'tiada';
   $('nStat').textContent=perm==='tiada'?'Pelayar ini tidak menyokong notifikasi. Guna "Tambah ke kalendar telefon".':
     perm==='denied'?'Notifikasi disekat. Benarkan dalam tetapan pelayar, atau guna kalendar.':
     'Notifikasi keluar bila app masih terbuka (tab di latar). Untuk peringatan walaupun app ditutup, guna "Tambah ke kalendar telefon".';
 }
 $('bSet').onclick=()=>{setUI();$('ovSet').classList.add('on')};
+$('zon').innerHTML=ZONES.map(z=>`<option value="${z[0]}">${z[1]}</option>`).join('');
+$('zon').onchange=e=>{S.zone=e.target.value;save();TODAY=todayStr();if(!usable(act))act=TODAY;render();tickJam();toast('Waktu Maghrib ikut '+e.target.selectedOptions[0].text)};
 $('swS').onclick=()=>{S.sound=!S.sound;save();setUI()};
 $('swV').onclick=()=>{S.vib=!S.vib;save();setUI()};
 $('tm').onchange=e=>{S.notif.time=e.target.value||'21:00';S.notif.last='';save();setUI()};
@@ -544,7 +583,7 @@ $('swN').onclick=async()=>{
 };
 function remind(){
   if(!S.notif.on)return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const t=F(now);if(hm<S.notif.time||S.notif.last===t)return;
+  const t=todayStr();if(hm<S.notif.time||S.notif.last===t)return;
   if(idx(t)<0||idx(t)>=TOTAL||(S.log[t]&&S.log[t].done))return;
   S.notif.last=t;save();
   const i=idx(t),h=hij(i),z=Z[PLAN[h.m][h.d-1]];
