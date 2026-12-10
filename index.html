@@ -525,10 +525,13 @@ function count(){
   const c=sess();c.count++;save();
   const n=$('num');n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop');
   if(c.count>=S.target){
-    c.rounds++;c.total+=S.target;c.count=0;save();tick(true);render();
-    $('num').textContent=S.target;$('prog').setAttribute('stroke-dasharray',(2*Math.PI*R).toFixed(1)+' 999');
-    $('dTxt').textContent=`${S.target} kali selesai. Jumlah sesi ini ${c.total} kali. Nak sambung lagi?`;
-    modal=true;$('ovDone').classList.add('on');$('bMore').focus();
+    modal=true;tick(true);render();          // papar nombor akhir (cth 11) & bulatan penuh dahulu
+    setTimeout(()=>{
+      c.rounds++;c.total+=S.target;c.count=0;save();render();
+      $('num').textContent=S.target;$('prog').setAttribute('stroke-dasharray',(2*Math.PI*R).toFixed(1)+' 999');
+      $('dTxt').textContent=`${S.target} kali selesai. Jumlah sesi ini ${c.total} kali. Nak sambung lagi?`;
+      $('ovDone').classList.add('on');$('bMore').focus();
+    },900);
   }else{tick(false);render()}
 }
 $('bMore').onclick=()=>{modal=false;$('ovDone').classList.remove('on');render()};
