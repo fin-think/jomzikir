@@ -531,12 +531,14 @@ const tb=$('tb');let y0=null,moved=false,acc=0;
 tb.addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;y0=e.clientY;moved=false;tb.setPointerCapture(e.pointerId);$('ring').classList.add('drag')});
 tb.addEventListener('pointermove',e=>{if(y0===null)return;const dy=e.clientY-y0;
   if(Math.abs(dy)>6)moved=true;
-  drag=Math.max(0,Math.min(1,Math.abs(dy)/55));spin();
-  if(Math.abs(dy)>=55){y0=e.clientY;drag=0;$('ring').classList.remove('drag');count();$('ring').classList.add('drag')}});
-const up=()=>{if(y0===null)return;y0=null;$('ring').classList.remove('drag');
-  if(!moved)count(); else if(drag>.45){drag=0;count()} drag=0;spin()};
+  drag=Math.max(0,Math.min(1,Math.abs(dy)/55));spin()});   // manik ikut jari, maksimum 1 langkah
+/* SATU gerakan = SATU kiraan: ketik, atau leret sekurang-kurangnya 25px, dikira bila jari diangkat */
+const up=e=>{if(y0===null)return;const dy=Math.abs(e.clientY-y0);y0=null;drag=0;$('ring').classList.remove('drag');
+  if(!moved||dy>=25)count(); else spin()};
 tb.addEventListener('pointerup',up);tb.addEventListener('pointercancel',()=>{y0=null;drag=0;$('ring').classList.remove('drag');spin()});
-tb.addEventListener('wheel',e=>{e.preventDefault();acc+=Math.abs(e.deltaY);if(acc>=60){acc=0;count()}},{passive:false});
+/* Skrol: satu gerakan roda/trackpad = 1 kiraan (abaikan sisa skrol sehingga 350ms senyap) */
+let wt=null;
+tb.addEventListener('wheel',e=>{e.preventDefault();if(wt===null&&Math.abs(e.deltaY)>2)count();clearTimeout(wt);wt=setTimeout(()=>wt=null,350)},{passive:false});
 tb.addEventListener('keydown',e=>{if([' ','Enter','ArrowDown'].includes(e.key)){e.preventDefault();count()}});
 
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled)return;S.target=+b.dataset.n;save();render()});
