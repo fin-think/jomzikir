@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tasbih Harian Rejab–Ramadhan</title>
+<title>JomZikir · Zikir Harian Rejab–Ramadhan</title>
 <meta name="claude:search" content="Aplikasi tasbih digital untuk amalan zikir harian dari 1 Rejab hingga 30 Ramadhan. Pengguna leret atau skrol untuk menggerakkan manik tasbih emas, memilih 11, 33 atau 100 kiraan, dan setiap hari ada zikir berbeza. Ada rekod hari, streak dan peringatan masa zikir. Gaya biru malam dengan manik emas seperti tasbih.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1858">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JomZikir">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@400;500;600;700&display=swap">
 <style>
@@ -42,10 +50,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 .d.can{border-color:rgba(242,182,50,.5)}
 .d.act{border-color:var(--gold);background:rgba(242,182,50,.28)}
 .d .t{position:absolute;top:3px;right:6px;font-size:11px;color:var(--gold2)}
+.hl{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:11px;flex:none}
 .hint{font-size:13px;color:var(--mute);text-align:center;min-height:20px}
 </style>
 <header class="top">
-  <div class="brand" id="hdr">Amalan Harian<small>Tasbih Rejab–Ramadhan 1448H</small></div>
+  <div class="hl"><img class="logo" src="icon-192.png" alt="JomZikir" width="40" height="40"><div class="brand" id="hdr">Amalan Harian<small>Tasbih Rejab–Ramadhan 1448H</small></div></div>
   <div style="display:flex;gap:8px">
     <button class="ic" id="bRec" aria-label="Rekod"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
     <button class="ic" id="bSet" aria-label="Tetapan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
@@ -179,7 +189,45 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
   <div class="row2" style="margin-top:8px"><button class="btn ghost" data-close>Tutup</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<style>
+.inst{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:496px;margin:0 auto;z-index:30;display:none;align-items:center;gap:12px;background:#2d2a8a;border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.inst.on{display:flex;animation:fade .4s}
+.inst img{width:46px;height:46px;border-radius:12px;flex:none}
+.inst div{flex:1;font-size:13px;line-height:1.4;color:var(--mute)}.inst b{display:block;color:var(--ink);font-size:15px}
+.inst .btn{height:40px;padding:0 16px;flex:none}
+.inst .x{width:32px;height:32px;flex:none;font-size:22px;line-height:1;color:var(--mute)}
+</style>
+<div class="inst" id="inst" role="dialog" aria-label="Pasang JomZikir"><img src="icon-192.png" alt=""><div><b>Pasang JomZikir</b><span id="instTxt">Tambah ke skrin utama, buka terus macam app.</span></div><button class="btn" id="bInst">Pasang</button><button class="x" id="instX" aria-label="Tutup">×</button></div>
 
+<style>
+/* ===== MUAT SATU SKRIN (tiada scroll halaman) ===== */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.wrap{height:100vh;height:100dvh;min-height:0;padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));overflow:hidden}
+.brand{font-size:clamp(15px,2.3vh,17px)}.brand small{font-size:clamp(11px,1.6vh,13px)}
+.ic{width:40px;height:40px;border-radius:12px}
+.strip{flex:none;padding:8px 2px 2px}
+.d{width:46px;height:clamp(44px,6.6vh,58px);font-size:12px}.d b{font-size:16px}
+.hint{flex:none;min-height:0;height:16px;font-size:12px;line-height:16px}
+.zk{flex:0 1 auto;min-height:0;max-height:34vh;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 0;scrollbar-width:none}
+.zk::-webkit-scrollbar{display:none}
+.zk .lbl{font-size:clamp(14px,2.1vh,17px)}
+.ar{font-size:clamp(19px,min(6.4vw,3.5vh),32px);line-height:1.6;margin:4px 0 2px}
+.rm{font-size:clamp(12px,1.75vh,15px);line-height:1.4}
+.mk{font-size:clamp(11.5px,1.6vh,14px);line-height:1.4;margin-top:2px}
+.nt{font-size:12px;margin-top:2px}
+.tb{flex:1 1 0;min-height:150px;width:100%;aspect-ratio:auto;margin:4px 0 0;container-type:size;--w:min(100cqw,calc(100cqh*300/336));--h:calc(var(--w)*336/300)}
+.tb svg{inset:auto;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%)}
+.cnt{top:calc(50% - var(--h)*.0536)}
+.cnt b{font-size:calc(var(--w)*.2)}.cnt span{font-size:clamp(11px,calc(var(--w)*.04),13px)}
+.doneBox{padding-bottom:0}
+.chips{flex:none;margin-top:6px}.chip{height:40px}
+.how{flex:none;margin-top:4px;font-size:12px}
+.foot{flex:none;margin-top:4px;padding-top:4px;font-size:10px}
+.cta{flex:none;margin-top:8px;padding:10px 14px}.cta p{font-size:13px;line-height:1.45}.cta a{margin-top:4px}
+.tb.isdone~.chips,.tb.isdone~.how{display:none}
+.tb .wa svg{transform:none;width:18px;height:18px}
+.zk.more{-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+</style>
 <script>
 {
 /* ===== TETAPAN TARIKH (semak dengan takwim JAKIM) ===== */
@@ -370,6 +418,7 @@ function render(){
   for(const b of $('chips').children){b.setAttribute('aria-pressed',+b.dataset.n===S.target);b.disabled=c.count>0}
   $('how').textContent=c.count>0?'Bilangan boleh ditukar selepas pusingan ini selesai':'Leret ke bawah, skrol atau ketik tasbih untuk mengira';
   strip(); spin();
+  {const z=$('zk');z.scrollTop=0;z.classList.toggle('more',z.scrollHeight>z.clientHeight+2)}
 }
 function strip(){
   const ti=idx(TODAY);let h='';
@@ -392,6 +441,7 @@ $('strip').addEventListener('click',e=>{
   if(!usable(s)){hint(idx(s)>idx(TODAY)?'Hari ini belum tiba, belum boleh dibuka.':'Hanya hari ini dan semalam boleh dibuat.');return}
   act=s;again=false;render();hint(s===TODAY?'Amalan hari ini':'Ganti / ulang amalan semalam');
 });
+$('zk').addEventListener('scroll',e=>{const z=e.target;z.classList.toggle('more',z.scrollTop+z.clientHeight<z.scrollHeight-4)});
 let ht;function hint(t){$('stripHint').textContent=t;clearTimeout(ht);ht=setTimeout(()=>$('stripHint').textContent='',2600)}
 
 /* ===== kiraan ===== */
@@ -507,6 +557,25 @@ let tt;function toast(t){const x=$('toast');x.textContent=t;x.style.display='blo
 if(S.cur&&S.cur.date===yest()&&!(S.log[yest()]||{}).done&&S.cur.count+S.cur.total>0)act=yest();
 if(!usable(act))act=TODAY;
 render();remind();
+
+/* ===== PASANG KE SKRIN UTAMA (PWA) ===== */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferred=null;
+function canAsk(){if(standalone)return false;try{return Date.now()-(+localStorage.getItem('jz_inst_x')||0)>3*864e5}catch(e){return true}}
+function showInst(){
+  if(!canAsk()||modal||(!deferred&&!ios))return;
+  if(!deferred&&ios){$('instTxt').textContent='Tekan butang Kongsi (petak dengan anak panah) di bawah, kemudian pilih "Add to Home Screen".';$('bInst').style.display='none'}
+  $('inst').classList.add('on');
+}
+const hideInst=()=>$('inst').classList.remove('on');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;setTimeout(showInst,4000)});
+$('bInst').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;hideInst()};
+$('instX').onclick=()=>{hideInst();try{localStorage.setItem('jz_inst_x',Date.now())}catch(e){}};
+window.addEventListener('appinstalled',()=>{hideInst();toast('JomZikir dipasang di skrin utama.')});
+if(ios)setTimeout(showInst,4000);
+$('bSave').addEventListener('click',()=>setTimeout(showInst,1800));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
