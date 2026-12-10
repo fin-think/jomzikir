@@ -210,7 +210,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
   <div class="small" id="nStat"></div>
   <div class="row2" style="justify-content:flex-start;margin-bottom:14px"><button class="btn ghost" id="bIcs">Tambah ke kalendar telefon</button></div>
   <div class="fld"><label for="zon">Negeri (waktu Maghrib)</label><select id="zon" style="font:inherit;font-size:15px;background:#1b1858;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;max-width:58%"></select></div>
-  <div class="small">Hari Islam bertukar pada waktu Maghrib mengikut negeri yang dipilih.</div>
+  <div class="small">Hari Islam bertukar pada waktu Maghrib. Pilihan "Ikut lokasi saya" mengira waktu Maghrib di tempat anda berada. Lokasi hanya digunakan dalam telefon anda dan tidak dihantar ke mana-mana.</div>
   <div class="fld"><span>Bunyi klik</span><button class="sw" id="swS" role="switch" aria-checked="true" aria-label="Bunyi"></button></div>
   <div class="fld"><span>Getaran</span><button class="sw" id="swV" role="switch" aria-checked="true" aria-label="Getaran"></button></div>
   <div class="row2" style="margin-top:8px"><button class="btn ghost" data-close>Tutup</button></div>
@@ -389,13 +389,28 @@ const MS=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis
 const gLabel=s=>{const d=P(s);return d.getDate()+' '+MS[d.getMonth()]+' '+d.getFullYear()};
 /* Waktu Maghrib (minit selepas 00:00 waktu Malaysia) — kiraan matahari terbenam NOAA + 2 minit ihtiyat */
 function maghribMin(dstr){
-  const z=ZONES.find(x=>x[0]===S.zone)||ZONES[0],lat=z[2],lon=z[3],d=P(dstr);
+  const z=ZONES.find(x=>x[0]===S.zone)||ZONES[0],g0=S.zone==='auto'&&S.geo,lat=g0?S.geo.lat:z[2],lon=g0?S.geo.lon:z[3],d=P(dstr);
   const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
   const g=2*Math.PI/365*(n-1),r=Math.PI/180;
   const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
   const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
   const ha=Math.acos(Math.cos(90.833*r)/(Math.cos(lat*r)*Math.cos(dec))-Math.tan(lat*r)*Math.tan(dec))/r;
   return Math.floor(720-4*(lon-ha)-eq+480+2);   // minit penuh, sama seperti jadual JAKIM
+}
+function refreshDay(){const w=act===TODAY;TODAY=todayStr();if(w||!usable(act))act=TODAY}
+function nearestZone(lat,lon){let b=ZONES[0],bd=1e9;for(const z of ZONES){const d=(z[2]-lat)**2+((z[3]-lon)*Math.cos(lat*Math.PI/180))**2;if(d<bd){bd=d;b=z}}return b}
+function placeLabel(){
+  if(S.zone==='auto'&&S.geo)return 'Lokasi anda ('+nearestZone(S.geo.lat,S.geo.lon)[1].split(' /')[0]+')';
+  return (ZONES.find(x=>x[0]===S.zone)||ZONES[0])[1].split(' /')[0];
+}
+/* Lokasi automatik: dikira dalam telefon sahaja, tidak dihantar ke mana-mana */
+function getGeo(ask,done){
+  if(!('geolocation' in navigator)){done&&done(false);return}
+  navigator.geolocation.getCurrentPosition(p=>{
+    S.geo={lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),at:Date.now()};S.zone='auto';S.geoAsked=1;save();
+    refreshDay();render();tickJam();done&&done(true);
+  },()=>{S.geoAsked=1;if(S.zone==='auto'&&!S.geo)S.zone='kl';save();render();done&&done(false)},
+  {enableHighAccuracy:false,timeout:12000,maximumAge:ask?0:3600e3});
 }
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
 function todayStr(){
@@ -477,8 +492,7 @@ const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],BLN=['Janu
 function strip(){
   const now=new Date(),c=F(now);
   $('gDate').textContent=`${HARI[now.getDay()]}, ${now.getDate()} ${BLN[now.getMonth()]} ${now.getFullYear()}`;
-  const z=ZONES.find(x=>x[0]===S.zone)||ZONES[0];
-  $('mgInfo').textContent=`Maghrib ${hm(maghribMin(c))} · ${z[1].split(' /')[0]}`;
+  $('mgInfo').textContent=`Maghrib ${hm(maghribMin(c))} · ${placeLabel()}`;
   const y=yest(),yi=idx(y),b=$('bYest');
   if(act!==TODAY){const x=hij(idx(TODAY));b.textContent=x?`← Kembali ke hari ini (${x.d} ${MONTHS[x.m].n})`:'← Kembali ke hari ini';b.classList.add('on')}
   else if(yi>=0&&yi<TOTAL){const x=hij(yi),L=S.log[y];b.textContent=`↺ ${L&&L.done?'Ulang':'Ganti'} semalam (${x.d} ${MONTHS[x.m].n})`;b.classList.add('on')}
@@ -574,8 +588,11 @@ function setUI(){
     'Notifikasi keluar bila app masih terbuka (tab di latar). Untuk peringatan walaupun app ditutup, guna "Tambah ke kalendar telefon".';
 }
 $('bSet').onclick=()=>{setUI();$('ovSet').classList.add('on')};
-$('zon').innerHTML=ZONES.map(z=>`<option value="${z[0]}">${z[1]}</option>`).join('');
-$('zon').onchange=e=>{S.zone=e.target.value;save();TODAY=todayStr();if(!usable(act))act=TODAY;render();tickJam();toast('Waktu Maghrib ikut '+e.target.selectedOptions[0].text)};
+$('zon').innerHTML='<option value="auto">Ikut lokasi saya (automatik)</option>'+ZONES.map(z=>`<option value="${z[0]}">${z[1]}</option>`).join('');
+$('zon').onchange=e=>{
+  const v=e.target.value;S.zoneSet=1;
+  if(v==='auto'){getGeo(true,ok=>{toast(ok?'Waktu Maghrib ikut lokasi anda':'Lokasi tidak dibenarkan. Sila pilih negeri.');setUI()});return}
+  S.zone=v;save();refreshDay();render();tickJam();toast('Waktu Maghrib ikut '+e.target.selectedOptions[0].text)};
 $('swS').onclick=()=>{S.sound=!S.sound;save();setUI()};
 $('swV').onclick=()=>{S.vib=!S.vib;save();setUI()};
 $('tm').onchange=e=>{S.notif.time=e.target.value||'21:00';S.notif.last='';save();setUI()};
@@ -612,6 +629,8 @@ let tt;function toast(t){const x=$('toast');x.textContent=t;x.style.display='blo
 if(S.cur&&S.cur.date===yest()&&!(S.log[yest()]||{}).done&&S.cur.count+S.cur.total>0)act=yest();
 if(!usable(act))act=TODAY;
 render();remind();
+if(S.zone==='auto')getGeo(false);                 // kemas kini lokasi (tanpa tanya semula)
+else if(!S.geoAsked&&!S.zoneSet)setTimeout(()=>getGeo(true),1200);   // kali pertama: minta kebenaran sekali
 
 /* ===== PASANG KE SKRIN UTAMA (PWA) ===== */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
