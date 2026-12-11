@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 .yest{display:none;margin:6px auto 0;font-size:12.5px;color:var(--gold2);padding:6px 12px;border-radius:14px;background:rgba(242,182,50,.1)}
 .yest.on{display:block}
 </style>
-<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Jam Hijrah"><small id="jamLbl">JAM HIJRAH</small><b id="jam">--:--:--</b></div></div>
+<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Waktu Ghurub"><small id="jamLbl">WAKTU GHURUB</small><b id="jam">--:--:--</b></div></div>
 <button class="yest" id="bYest"></button>
 <div class="hint" id="stripHint"></div>
 
@@ -506,7 +506,7 @@ function tickJam(){
   const t=Math.floor(secs-m),p=n=>String(n).padStart(2,'0');
   const h=Math.floor(t/3600)%24;   // 0–11 = malam (dari Maghrib), 12–23 = siang
   $('jam').textContent=`${h%12||12}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;
-  $('jamLbl').textContent='JAM HIJRAH · '+(h<12?'MALAM':'SIANG');
+  $('jamLbl').textContent='WAKTU GHURUB';
 }
 tickJam();setInterval(tickJam,1000);
 $('bYest').onclick=()=>{act=act===TODAY?yest():TODAY;again=false;render();hint(act===TODAY?'Amalan hari ini':'Ganti / ulang amalan semalam')};
