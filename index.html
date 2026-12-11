@@ -78,11 +78,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 .dbar .dt span{font-size:12px;color:var(--mute)}
 .jam{background:var(--gold);color:#241d55;border-radius:12px;padding:5px 12px;text-align:center;flex:none}
 .jam small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;line-height:1.2}
+.jam .jsub{font-size:10px;font-weight:600;letter-spacing:0;line-height:1.2;opacity:.85}
 .jam b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 .yest{display:none;margin:6px auto 0;font-size:12.5px;color:var(--gold2);padding:6px 12px;border-radius:14px;background:rgba(242,182,50,.1)}
 .yest.on{display:block}
 </style>
-<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Waktu Ghurub"><small id="jamLbl">WAKTU GHURUB</small><b id="jam">--:--:--</b></div></div>
+<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Waktu Ghurub"><small id="jamLbl">WAKTU GHURUB</small><b id="jam">--:--:--</b><small id="jamSub" class="jsub">selepas Maghrib</small></div></div>
 <button class="yest" id="bYest"></button>
 <div class="hint" id="stripHint"></div>
 
@@ -507,6 +508,7 @@ function tickJam(){
   const h=Math.floor(t/3600)%24;   // 0–11 = malam (dari Maghrib), 12–23 = siang
   $('jam').textContent=`${h%12||12}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;
   $('jamLbl').textContent='WAKTU GHURUB';
+  $('jamSub').textContent=h<12?'selepas Maghrib':'selepas Syuruk';   // 12 jam kedua bermula sekitar terbit matahari
 }
 tickJam();setInterval(tickJam,1000);
 $('bYest').onclick=()=>{act=act===TODAY?yest():TODAY;again=false;render();hint(act===TODAY?'Amalan hari ini':'Ganti / ulang amalan semalam')};
