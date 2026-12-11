@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 .yest{display:none;margin:6px auto 0;font-size:12.5px;color:var(--gold2);padding:6px 12px;border-radius:14px;background:rgba(242,182,50,.1)}
 .yest.on{display:block}
 </style>
-<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Jam Hijrah"><small>JAM HIJRAH</small><b id="jam">--:--:--</b></div></div>
+<div class="dbar" id="dbar"><div class="dt"><b id="gDate"></b><span id="mgInfo"></span></div><div class="jam" aria-label="Jam Hijrah"><small id="jamLbl">JAM HIJRAH</small><b id="jam">--:--:--</b></div></div>
 <button class="yest" id="bYest"></button>
 <div class="hint" id="stripHint"></div>
 
@@ -493,7 +493,8 @@ const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],BLN=['Janu
 function strip(){
   const now=new Date(),c=F(now);
   $('gDate').textContent=`${HARI[now.getDay()]}, ${now.getDate()} ${BLN[now.getMonth()]} ${now.getFullYear()}`;
-  $('mgInfo').textContent=`Maghrib ${hm(maghribMin(c))} · ${placeLabel()}`;
+  const mg=maghribMin(c);
+  $('mgInfo').textContent=`Maghrib ${Math.floor(mg/60)%12||12}:${String(mg%60).padStart(2,'0')} ptg · ${placeLabel()}`;
   const y=yest(),yi=idx(y),b=$('bYest');
   if(act!==TODAY){const x=hij(idx(TODAY));b.textContent=x?`← Kembali ke hari ini (${x.d} ${MONTHS[x.m].n})`:'← Kembali ke hari ini';b.classList.add('on')}
   else if(yi>=0&&yi<TOTAL){const x=hij(yi),L=S.log[y];b.textContent=`↺ ${L&&L.done?'Ulang':'Ganti'} semalam (${x.d} ${MONTHS[x.m].n})`;b.classList.add('on')}
@@ -503,7 +504,9 @@ function tickJam(){
   const now=new Date(),c=F(now),secs=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
   let m=maghribMin(c)*60; if(secs<m)m=maghribMin(add(c,-1))*60-86400;
   const t=Math.floor(secs-m),p=n=>String(n).padStart(2,'0');
-  $('jam').textContent=`${p(Math.floor(t/3600)%24)}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;
+  const h=Math.floor(t/3600)%24;   // 0–11 = malam (dari Maghrib), 12–23 = siang
+  $('jam').textContent=`${h%12||12}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;
+  $('jamLbl').textContent='JAM HIJRAH · '+(h<12?'MALAM':'SIANG');
 }
 tickJam();setInterval(tickJam,1000);
 $('bYest').onclick=()=>{act=act===TODAY?yest():TODAY;again=false;render();hint(act===TODAY?'Amalan hari ini':'Ganti / ulang amalan semalam')};
@@ -532,7 +535,7 @@ function count(){
       $('num').textContent=S.target;$('prog').setAttribute('stroke-dasharray',(2*Math.PI*R).toFixed(1)+' 999');
       $('dTxt').textContent=`${S.target} kali selesai. Jumlah sesi ini ${c.total} kali. Nak sambung lagi?`;
       $('ovDone').classList.add('on');$('bMore').focus();
-    },900);
+    },2000);   // jeda 2 saat: nombor akhir & bulatan penuh dipapar dahulu
   }else{tick(false);render()}
 }
 $('bMore').onclick=()=>{modal=false;$('ovDone').classList.remove('on');render()};
